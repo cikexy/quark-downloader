@@ -78,6 +78,14 @@ npm run build:app
 打开仓库的 **Actions → build → 最新一次运行 → Artifacts** 即可下载。构建产物保留 14 天。
 Windows 构建在 GitHub 的 Windows runner 上完成，不需要本地 Windows 机器。
 
+推送 `v*` 标签（例如 `v0.1.0`）会触发 `release` 工作流，自动把 `.dmg` / `.msi` / `.exe`
+发布到 [Releases](https://github.com/cikexy/quark-downloader/releases) 页面：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
 ## 使用
 
 1. 点右上角 **扫码登录**，用夸克 App 扫码并在手机上确认。
