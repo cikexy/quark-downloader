@@ -1,0 +1,18 @@
+# Rust
+src-tauri/target/
+**/*.rs.bk
+
+# Node
+node_modules/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Local runtime data (never commit cookies)
+src-tauri/config/
+*.cookie
+
+# Tauri generated schemas
+src-tauri/gen/

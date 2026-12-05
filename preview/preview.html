@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>夸克分享下载器（预览）</title>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #f2f6f2;
+  --card: #ffffff;
+  --text: #1b2a24;
+  --muted: #7b8d84;
+  --border: #e2ebe4;
+  --green: #1d6b53;
+  --green-dark: #155842;
+  --green-soft: #e9f4ee;
+  --amber: #8a7434;
+  --amber-soft: #faf5e6;
+  --red: #a8433b;
+  --red-soft: #fdf0ee;
+  --blue-soft: #eef4f7;
+  --shadow: 0 12px 34px rgba(26, 58, 39, 0.06);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 400px at 15% -10%, #e6f2e9 0%, transparent 60%),
+    radial-gradient(700px 400px at 100% 0%, #eef4f0 0%, transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px clamp(20px, 4vw, 52px);
+  background: rgba(247, 250, 247, 0.86);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand { display: flex; align-items: center; gap: 13px; }
+.logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #237a5e, #17553f);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 8px 18px rgba(29, 107, 83, 0.28);
+}
+.brand h1 { margin: 0; font-size: 16px; letter-spacing: 0.01em; }
+.brand p { margin: 2px 0 0; font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px 7px 13px;
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 999px;
+}
+.acc-copy { display: flex; flex-direction: column; line-height: 1.25; min-width: 76px; }
+.acc-copy strong { font-size: 12.5px; font-weight: 700; }
+.acc-copy small { font-size: 10px; color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #b9c6bf; flex: none; }
+.dot[data-state="valid"] { background: #27a06b; box-shadow: 0 0 0 3px #e4f5ec; }
+.dot[data-state="invalid"] { background: #c05b50; box-shadow: 0 0 0 3px #fbeceb; }
+.dot[data-state="unknown"], .dot[data-state="checking"] { background: #bfa863; box-shadow: 0 0 0 3px #f8f2df; }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 30px clamp(20px, 4vw, 52px) 60px; }
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+  gap: 30px;
+  align-items: center;
+  padding: 30px 32px;
+  border: 1px solid #dfeae2;
+  border-radius: 22px;
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.92), rgba(238, 247, 241, 0.9)),
+    #fff;
+  box-shadow: var(--shadow);
+}
+.eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.2em; color: #6d9b83; }
+.hero h2 { margin: 10px 0 8px; font-size: clamp(21px, 2.4vw, 28px); letter-spacing: -0.03em; }
+.hero p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 13px; max-width: 420px; }
+
+.share-box { width: 100%; }
+.share-row { display: flex; gap: 9px; }
+.share-row input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.share-row input:focus, .dest-row input:focus {
+  border-color: #9cc7b1;
+  box-shadow: 0 0 0 4px rgba(38, 135, 100, 0.09);
+}
+.share-row input.short { flex: 0 0 132px; }
+.share-row input.warn { border-color: #d8a34a; box-shadow: 0 0 0 4px rgba(216, 163, 74, 0.14); }
+
+.primary, .ghost {
+  min-height: 42px;
+  padding: 0 17px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 13px;
+  transition: transform 0.12s, background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.primary { background: var(--green); color: #fff; border-color: var(--green); }
+.primary:hover:not(:disabled) { background: var(--green-dark); transform: translateY(-1px); }
+.ghost { background: #fff; color: var(--green); border-color: #d7e6dc; }
+.ghost:hover:not(:disabled) { background: #f4faf6; border-color: #b9d7c5; }
+.small { min-height: 32px; padding: 0 12px; font-size: 12px; border-radius: 9px; }
+.wide { width: 100%; }
+button:disabled { opacity: 0.55; cursor: wait; transform: none !important; }
+
+.msg { min-height: 20px; margin: 9px 2px 0; font-size: 12px; color: var(--muted); }
+.msg.error { color: var(--red); }
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.72fr);
+  gap: 18px;
+  margin-top: 18px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.panel-head h3 { margin: 0; font-size: 15px; letter-spacing: -0.01em; }
+.sub { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); }
+.check-all { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); user-select: none; }
+
+.file-list { max-height: 392px; overflow: auto; margin: 0 -6px; padding: 0 6px; }
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 10px;
+  border-radius: 10px;
+  border-bottom: 1px solid #f0f4f1;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.file-row:hover { background: #f7fbf8; }
+.file-row:last-child { border-bottom: 0; }
+.file-row input { width: 15px; height: 15px; accent-color: var(--green); flex: none; }
+.file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.file-size { font-size: 11px; color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
+
+.side { position: sticky; top: 86px; }
+.login-panel { text-align: center; padding: 6px 0 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+.qr-box { display: flex; justify-content: center; padding: 8px 0 4px; }
+.qr-box svg { width: 196px; height: 196px; border: 1px solid var(--border); border-radius: 14px; padding: 10px; background: #fff; }
+.qr-box:empty::after {
+  content: "正在生成二维码…";
+  display: grid;
+  place-items: center;
+  width: 196px;
+  height: 196px;
+  border: 1px dashed #cfe0d5;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.login-msg { margin: 10px 0 12px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.login-msg.error { color: var(--red); }
+.login-msg.done { color: var(--green); }
+
+.field-label { display: block; font-size: 11px; font-weight: 700; color: #6f8378; letter-spacing: 0.06em; margin-bottom: 7px; }
+.dest-row { display: flex; gap: 8px; }
+.dest-row input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fbfdfc;
+  color: #41554a;
+  font-size: 12px;
+  outline: none;
+}
+.dest-row button { min-height: 40px; }
+.conn-row { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 18px; }
+.conn-row .field-label { margin: 0; }
+select {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--text);
+  outline: none;
+}
+.tip { margin: 12px 0 0; font-size: 11px; color: var(--muted); line-height: 1.7; }
+
+.jobs { margin-top: 18px; }
+.job-list { display: flex; flex-direction: column; gap: 12px; }
+.job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: #fbfdfc;
+}
+.job-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+.job-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-path { grid-column: 1 / -1; margin: -4px 0 0; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-meta { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.job-actions { display: flex; gap: 7px; align-items: center; }
+.bar { grid-column: 1 / -1; height: 7px; border-radius: 999px; background: #e9efeb; overflow: hidden; }
+.bar > span { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #2a9270, #1d6b53); transition: width 0.35s ease; }
+.bar.error > span { background: #c05b50; }
+.bar.done > span { background: #27a06b; }
+.bar.paused > span { background: #bfa863; }
+
+.chip {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eef3ef;
+  color: #6d7f74;
+  white-space: nowrap;
+}
+.chip[data-state="downloading"] { background: var(--blue-soft); color: #3d6f86; }
+.chip[data-state="done"] { background: var(--green-soft); color: #237a55; }
+.chip[data-state="error"] { background: var(--red-soft); color: var(--red); }
+.chip[data-state="paused"], .chip[data-state="pausing"] { background: var(--amber-soft); color: var(--amber); }
+.chip[data-state="skipped"] { background: #f0f0ee; color: #7a7f78; }
+
+.empty { padding: 26px 10px; text-align: center; color: var(--muted); font-size: 12px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 16px);
+  max-width: min(86vw, 560px);
+  padding: 11px 18px;
+  border-radius: 11px;
+  background: #1d2e26;
+  color: #fff;
+  font-size: 12.5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 50;
+  line-height: 1.5;
+}
+.toast.show { opacity: 0.94; transform: translate(-50%, 0); }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; padding: 24px; }
+  .grid { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .topbar { flex-wrap: wrap; gap: 12px; }
+  .acc-copy small { display: none; }
+}
+
+@media (max-width: 560px) {
+  .share-row { flex-wrap: wrap; }
+  .share-row input.short { flex: 1 0 130px; }
+  .share-row button { flex: 1 0 100%; }
+  .account { width: 100%; justify-content: space-between; }
+  .wrap { padding-left: 14px; padding-right: 14px; }
+  .panel { padding: 17px; }
+}
+
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">夸</div>
+      <div>
+        <h1>夸克分享下载器</h1>
+        <p>免转存直链 · 多线程分段 · 断点续传</p>
+      </div>
+    </div>
+    <div class="account">
+      <span class="dot" id="acc-dot" data-state="unknown"></span>
+      <div class="acc-copy">
+        <strong id="acc-name">检查中…</strong>
+        <small id="acc-msg">正在读取本机登录信息</small>
+      </div>
+      <button id="btn-check" class="ghost small">检查</button>
+      <button id="btn-login" class="primary small">扫码登录</button>
+      <button id="btn-logout" class="ghost small hidden">退出</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <span class="eyebrow">QUARK SHARE</span>
+        <h2>粘贴分享链接，直接下载到本机</h2>
+        <p>不需要转存到自己的网盘，非会员也可用。支持带提取码、带子目录的链接。</p>
+      </div>
+      <div class="share-box">
+        <div class="share-row">
+          <input id="share-url" type="text" spellcheck="false"
+                 placeholder="https://pan.quark.cn/s/xxxxxxxx" />
+          <input id="passcode" class="short" type="text" maxlength="16"
+                 placeholder="提取码（可选）" />
+          <button id="btn-resolve" class="primary">解析文件</button>
+        </div>
+        <p id="resolve-msg" class="msg"></p>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel files hidden" id="files-panel">
+        <div class="panel-head">
+          <div>
+            <h3>选择文件</h3>
+            <p id="files-summary" class="sub"></p>
+          </div>
+          <label class="check-all"><input type="checkbox" id="select-all" checked /> 全选</label>
+        </div>
+        <div class="file-list" id="file-list"></div>
+      </section>
+
+      <aside class="panel side">
+        <div class="panel-head">
+          <div>
+            <h3>账号</h3>
+            <p class="sub">扫码登录，仅保存在本机</p>
+          </div>
+        </div>
+
+        <div id="login-panel" class="login-panel hidden">
+          <div class="qr-box" id="qr"></div>
+          <p id="login-msg" class="login-msg">用夸克 App 扫码并确认</p>
+          <button id="btn-login-refresh" class="ghost wide">刷新二维码</button>
+        </div>
+
+        <div class="dest-box">
+          <label class="field-label">下载目录</label>
+          <div class="dest-row">
+            <input id="dest" type="text" readonly />
+            <button id="btn-open" class="ghost">打开</button>
+            <button id="btn-pick" class="ghost">选择</button>
+          </div>
+          <div class="conn-row">
+            <label class="field-label">并发连接</label>
+            <select id="conns">
+              <option value="4">4</option>
+              <option value="8" selected>8</option>
+              <option value="12">12</option>
+              <option value="16">16</option>
+            </select>
+          </div>
+          <button id="btn-start" class="primary wide">开始下载</button>
+          <p class="tip">同名文件不会被覆盖；中断后再次开始会从断点续传。</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="panel jobs hidden" id="jobs-panel">
+      <div class="panel-head">
+        <div>
+          <h3>下载任务</h3>
+          <p class="sub" id="jobs-summary"></p>
+        </div>
+      </div>
+      <div class="job-list" id="job-list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script>
+// Preview-only mock; never shipped in the Tauri bundle.
+const files = [
+  { fid: "f1", name: "第203集.mp4", path: "示例视频/第203集.mp4", size: 215149895 },
+  { fid: "f2", name: "第203集 4K HDR.mp4", path: "示例视频/第203集 4K HDR.mp4", size: 1526083691 },
+  { fid: "f3", name: "第202集.mp4", path: "示例视频/第202集.mp4", size: 214881491 },
+  { fid: "f4", name: "说明.txt", path: "说明.txt", size: 2048 },
+  { fid: "f5", name: "采访.mkv", path: "花絮/采访.mkv", size: 52428800 },
+];
+
+let tick = 0;
+const jobs = () => {
+  tick += 1;
+  const progress = Math.min(1200000000, 300000000 + tick * 9000000);
+  return [
+    {
+      seq: 1, fid: "f1", name: "第203集.mp4", path: "示例视频/第203集.mp4",
+      total: 215149895, downloaded: 215149895, status: "done", error: null,
+    },
+    {
+      seq: 2, fid: "f2", name: "第203集 4K HDR.mp4", path: "示例视频/第203集 4K HDR.mp4",
+      total: 1526083691, downloaded: progress, status: "downloading", error: null,
+    },
+    {
+      seq: 3, fid: "f3", name: "第202集.mp4", path: "示例视频/第202集.mp4",
+      total: 214881491, downloaded: 80000000, status: "paused", error: null,
+    },
+    {
+      seq: 4, fid: "f5", name: "采访.mkv", path: "花絮/采访.mkv",
+      total: 52428800, downloaded: 0, status: "error",
+      error: "网络超时，稍后会自动续传",
+    },
+  ];
+};
+
+const qr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges">
+<rect width="29" height="29" fill="#fff"/>
+<path fill="#1d6b53" d="M1 1h7v7H1zM21 1h7v7h-7zM1 21h7v7H1zM10 2h1v1h-1zM12 3h2v1h-2zM15 1h2v2h-2zM11 6h2v2h-2zM14 7h3v1h-3zM9 9h3v1H9zM13 10h2v2h-2zM17 9h2v2h-2zM10 13h2v1h-2zM14 13h3v2h-3zM18 14h2v1h-2zM9 16h2v1H9zM12 17h2v1h-2zM15 16h3v2h-3zM20 16h2v2h-2zM10 19h2v2h-2zM14 19h1v2h-1zM17 19h2v1h-2zM21 20h2v1h-2zM24 21h1v1h-1zM11 22h3v1h-3zM15 22h2v2h-2zM19 23h2v1h-2zM23 24h2v2h-2zM10 25h2v1h-2zM14 25h1v2h-1zM17 26h2v1h-2z"/>
+</svg>`;
+
+const account = { state: "valid", nickname: "demo", message: "夸克登录有效" };
+const listing = {
+  pwd_id: "deadbeef12",
+  files,
+  total_size: files.reduce((sum, f) => sum + f.size, 0),
+};
+
+window.__TAURI__ = {
+  core: {
+    invoke: async (cmd) => {
+      switch (cmd) {
+        case "default_download_dir":
+          return "/Users/you/Downloads/Quark";
+        case "account_status":
+        case "check_account":
+          return account;
+        case "start_login":
+          return null;
+        case "login_status":
+          return {
+            state: "waiting",
+            message: "请用夸克 App 扫码，并在手机上确认登录",
+            qr_svg: qr,
+            nickname: null,
+          };
+        case "logout":
+          return { state: "invalid", nickname: null, message: "已退出登录" };
+        case "resolve_share":
+          return listing;
+        case "get_downloads":
+          return jobs();
+        case "start_download":
+        case "cancel_download":
+          return null;
+        case "pick_folder":
+          return "/Users/you/Movies";
+        default:
+          return null;
+      }
+    },
+  },
+};
+
+</script>
+<script>
+const invoke = (cmd, args = {}) => window.__TAURI__.core.invoke(cmd, args);
+const el = (id) => document.getElementById(id);
+
+const ui = {
+  listing: null,
+  downloads: [],
+  prev: new Map(),
+  loginTimer: null,
+  toastTimer: null,
+  busy: false,
+};
+
+const STATUS_TEXT = {
+  queued: "等待中",
+  downloading: "下载中",
+  pausing: "正在暂停",
+  paused: "已暂停",
+  done: "已完成",
+  skipped: "已存在",
+  error: "失败",
+};
+
+function fmtBytes(n) {
+  if (!Number.isFinite(n) || n < 0) return "—";
+  if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(2) + " GB";
+  if (n >= 1024 ** 2) return (n / 1024 ** 2).toFixed(1) + " MB";
+  if (n >= 1024) return (n / 1024).toFixed(0) + " KB";
+  return n + " B";
+}
+
+function fmtSpeed(bps) {
+  if (!bps || bps < 1) return "";
+  return fmtBytes(bps) + "/s";
+}
+
+function toast(message) {
+  const node = el("toast");
+  node.textContent = message;
+  node.classList.add("show");
+  clearTimeout(ui.toastTimer);
+  ui.toastTimer = setTimeout(() => node.classList.remove("show"), 3600);
+}
+
+function setResolveMsg(message, isError = false) {
+  const node = el("resolve-msg");
+  node.textContent = message || "";
+  node.classList.toggle("error", isError);
+}
+
+function renderAccount(account) {
+  const dot = el("acc-dot");
+  dot.dataset.state = account.state || "unknown";
+  const labels = {
+    valid: account.nickname || "已登录",
+    checking: "检查中…",
+    invalid: "未登录",
+    unknown: "无法确认",
+  };
+  el("acc-name").textContent = labels[account.state] || "无法确认";
+  el("acc-msg").textContent = account.message || "";
+  el("btn-login").textContent = account.state === "valid" ? "重新登录" : "扫码登录";
+  el("btn-logout").classList.toggle("hidden", account.state !== "valid");
+}
+
+async function refreshAccount() {
+  try {
+    const account = await invoke("check_account");
+    renderAccount(account);
+  } catch (error) {
+    toast(String(error));
+  }
+}
+
+function setLoginMessage(message, tone = "") {
+  const node = el("login-msg");
+  node.textContent = message || "";
+  node.classList.toggle("error", tone === "error");
+  node.classList.toggle("done", tone === "done");
+}
+
+function stopLoginPoll() {
+  if (ui.loginTimer) {
+    clearInterval(ui.loginTimer);
+    ui.loginTimer = null;
+  }
+}
+
+function renderLogin(view) {
+  const panel = el("login-panel");
+  if (view.state === "idle") {
+    panel.classList.add("hidden");
+    return;
+  }
+  panel.classList.remove("hidden");
+  const qr = el("qr");
+  if (view.qr_svg) {
+    qr.innerHTML = view.qr_svg;
+  } else if (view.state === "error" || view.state === "done") {
+    qr.innerHTML = "";
+  }
+  setLoginMessage(
+    view.message || "",
+    view.state === "error" ? "error" : view.state === "done" ? "done" : ""
+  );
+  el("btn-login-refresh").textContent =
+    view.state === "error" ? "重新生成二维码" : "刷新二维码";
+
+  if (view.state === "done") {
+    stopLoginPoll();
+    el("login-panel").classList.add("hidden");
+    invoke("account_status").then(renderAccount).catch(() => {});
+    toast("登录成功");
+  } else if (view.state === "error") {
+    stopLoginPoll();
+  }
+}
+
+async function pollLogin() {
+  try {
+    const view = await invoke("login_status");
+    renderLogin(view);
+  } catch (error) {
+    setLoginMessage(String(error), "error");
+    stopLoginPoll();
+  }
+}
+
+async function beginLogin() {
+  stopLoginPoll();
+  el("login-panel").classList.remove("hidden");
+  el("qr").innerHTML = "";
+  setLoginMessage("正在生成二维码…");
+  try {
+    await invoke("start_login");
+  } catch (error) {
+    setLoginMessage(String(error), "error");
+    return;
+  }
+  ui.loginTimer = setInterval(pollLogin, 1400);
+  setTimeout(pollLogin, 400);
+}
+
+function renderFiles(listing) {
+  const list = el("file-list");
+  list.innerHTML = "";
+  for (const file of listing.files) {
+    const row = document.createElement("label");
+    row.className = "file-row";
+
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = true;
+    check.dataset.fid = file.fid;
+
+    const name = document.createElement("span");
+    name.className = "file-name";
+    name.textContent = file.path;
+    name.title = file.path;
+
+    const size = document.createElement("span");
+    size.className = "file-size";
+    size.textContent = fmtBytes(file.size);
+
+    row.append(check, name, size);
+    list.append(row);
+  }
+  el("files-panel").classList.remove("hidden");
+  el("select-all").checked = true;
+  updateFileSummary();
+}
+
+function selectedFids() {
+  return Array.from(document.querySelectorAll("#file-list input[type=checkbox]"))
+    .filter((node) => node.checked)
+    .map((node) => node.dataset.fid);
+}
+
+function updateFileSummary() {
+  if (!ui.listing) return;
+  const selected = new Set(selectedFids());
+  let size = 0;
+  for (const file of ui.listing.files) {
+    if (selected.has(file.fid)) size += file.size;
+  }
+  el("files-summary").textContent =
+    `已选 ${selected.size} / ${ui.listing.files.length} 个文件 · ${fmtBytes(size)}`;
+}
+
+async function resolveShare() {
+  if (ui.busy) return;
+  const input = el("share-url").value.trim();
+  if (!input) {
+    setResolveMsg("请输入夸克分享链接", true);
+    el("share-url").focus();
+    return;
+  }
+  ui.busy = true;
+  const button = el("btn-resolve");
+  button.disabled = true;
+  button.textContent = "解析中…";
+  setResolveMsg("正在读取分享目录…");
+  el("passcode").classList.remove("warn");
+  try {
+    const listing = await invoke("resolve_share", {
+      input,
+      passcode: el("passcode").value.trim() || null,
+    });
+    ui.listing = listing;
+    renderFiles(listing);
+    setResolveMsg(
+      `解析成功：${listing.files.length} 个文件，共 ${fmtBytes(listing.total_size)}`
+    );
+  } catch (error) {
+    const message = String(error);
+    if (message.includes("PASSCODE_REQUIRED")) {
+      el("passcode").classList.add("warn");
+      setResolveMsg("该分享需要提取码，请填写后重新解析", true);
+      el("passcode").focus();
+    } else {
+      setResolveMsg(message, true);
+    }
+  } finally {
+    ui.busy = false;
+    button.disabled = false;
+    button.textContent = "解析文件";
+  }
+}
+
+function jobCard(job) {
+  const card = document.createElement("div");
+  card.className = "job";
+
+  const top = document.createElement("div");
+  top.className = "job-top";
+
+  const name = document.createElement("span");
+  name.className = "job-name";
+  name.textContent = job.name;
+  name.title = job.path;
+
+  const chip = document.createElement("span");
+  chip.className = "chip";
+  chip.dataset.state = job.status;
+  chip.textContent = STATUS_TEXT[job.status] || job.status;
+
+  const actions = document.createElement("span");
+  actions.className = "job-actions";
+  if (["queued", "downloading", "pausing"].includes(job.status)) {
+    const pause = document.createElement("button");
+    pause.className = "ghost small";
+    pause.textContent = "暂停";
+    pause.disabled = job.status === "pausing";
+    pause.addEventListener("click", () => cancelJob(job.fid));
+    actions.append(pause);
+  } else if (["paused", "error"].includes(job.status)) {
+    const retry = document.createElement("button");
+    retry.className = "ghost small";
+    retry.textContent = "重试";
+    retry.addEventListener("click", () => startDownload([job.fid]));
+    actions.append(retry);
+  }
+
+  top.append(name, chip, actions);
+
+  const path = document.createElement("p");
+  path.className = "job-path";
+  path.textContent = job.error || job.path;
+  path.title = job.path;
+
+  const percent = job.total > 0 ? Math.min(100, (job.downloaded / job.total) * 100) : 0;
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  if (job.status === "error") bar.classList.add("error");
+  if (job.status === "done" || job.status === "skipped") bar.classList.add("done");
+  if (job.status === "paused" || job.status === "pausing") bar.classList.add("paused");
+  const fill = document.createElement("span");
+  fill.style.width = percent.toFixed(1) + "%";
+  bar.append(fill);
+
+  const meta = document.createElement("span");
+  meta.className = "job-meta";
+  const speed = fmtSpeed(job._speed);
+  const sizeText =
+    job.status === "queued"
+      ? fmtBytes(job.total)
+      : `${fmtBytes(job.downloaded)} / ${fmtBytes(job.total)}`;
+  meta.textContent = speed
+    ? `${sizeText} · ${speed} · ${percent.toFixed(0)}%`
+    : `${sizeText} · ${percent.toFixed(0)}%`;
+
+  card.append(top, path, bar, meta);
+  return card;
+}
+
+function renderJobs() {
+  const panel = el("jobs-panel");
+  const list = el("job-list");
+  if (!ui.downloads.length) {
+    panel.classList.add("hidden");
+    list.innerHTML = "";
+    return;
+  }
+  panel.classList.remove("hidden");
+  const active = ui.downloads.filter((j) => j.status === "downloading").length;
+  const done = ui.downloads.filter((j) => ["done", "skipped"].includes(j.status)).length;
+  const failed = ui.downloads.filter((j) => j.status === "error").length;
+  el("jobs-summary").textContent =
+    `共 ${ui.downloads.length} 个 · 进行中 ${active} · 完成 ${done}` +
+    (failed ? ` · 失败 ${failed}` : "");
+  list.innerHTML = "";
+  for (const job of ui.downloads) list.append(jobCard(job));
+}
+
+async function pollDownloads() {
+  try {
+    const list = await invoke("get_downloads");
+    const now = Date.now();
+    const samples = new Map();
+    for (const job of list) {
+      const previous = ui.prev.get(job.fid);
+      let speed = 0;
+      if (
+        previous &&
+        job.status === "downloading" &&
+        job.downloaded >= previous.bytes &&
+        now > previous.time
+      ) {
+        speed = ((job.downloaded - previous.bytes) * 1000) / (now - previous.time);
+      }
+      job._speed = speed;
+      samples.set(job.fid, { bytes: job.downloaded, time: now });
+    }
+    ui.prev = samples;
+    ui.downloads = list;
+    renderJobs();
+  } catch (_) {
+    // The app is exiting or the command is temporarily unavailable.
+  }
+}
+
+async function startDownload(onlyFids) {
+  if (!ui.listing) {
+    toast("请先解析分享链接");
+    return;
+  }
+  const fids = onlyFids || selectedFids();
+  if (!fids.length) {
+    toast("请至少选择一个文件");
+    return;
+  }
+  const dest = el("dest").value.trim();
+  if (!dest) {
+    toast("请选择下载目录");
+    return;
+  }
+  try {
+    await invoke("start_download", {
+      pwdId: ui.listing.pwd_id,
+      dest,
+      connections: Number(el("conns").value),
+      fids,
+    });
+    toast("已加入下载队列");
+    pollDownloads();
+  } catch (error) {
+    toast(String(error));
+  }
+}
+
+async function cancelJob(fid) {
+  try {
+    await invoke("cancel_download", { fid });
+    pollDownloads();
+  } catch (error) {
+    toast(String(error));
+  }
+}
+
+async function pickFolder() {
+  try {
+    const path = await invoke("pick_folder");
+    if (path) el("dest").value = path;
+  } catch (error) {
+    toast(String(error));
+  }
+}
+
+function wire() {
+  el("btn-resolve").addEventListener("click", resolveShare);
+  el("share-url").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") resolveShare();
+  });
+  el("passcode").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") resolveShare();
+  });
+
+  el("select-all").addEventListener("change", (event) => {
+    for (const box of document.querySelectorAll("#file-list input[type=checkbox]")) {
+      box.checked = event.target.checked;
+    }
+    updateFileSummary();
+  });
+  el("file-list").addEventListener("change", updateFileSummary);
+
+  el("btn-start").addEventListener("click", () => startDownload());
+  el("btn-pick").addEventListener("click", pickFolder);
+  el("btn-open").addEventListener("click", async () => {
+    try {
+      await invoke("open_folder", { path: el("dest").value.trim() });
+    } catch (error) {
+      toast(String(error));
+    }
+  });
+  el("btn-login").addEventListener("click", beginLogin);
+  el("btn-login-refresh").addEventListener("click", beginLogin);
+  el("btn-logout").addEventListener("click", async () => {
+    try {
+      renderAccount(await invoke("logout"));
+      toast("已退出登录");
+    } catch (error) {
+      toast(String(error));
+    }
+  });
+  el("btn-check").addEventListener("click", async () => {
+    const button = el("btn-check");
+    button.disabled = true;
+    button.textContent = "检查中";
+    try {
+      renderAccount(await invoke("check_account"));
+    } catch (error) {
+      toast(String(error));
+    } finally {
+      button.disabled = false;
+      button.textContent = "检查";
+    }
+  });
+}
+
+async function init() {
+  if (!window.__TAURI__) {
+    document.body.innerHTML =
+      '<p style="padding:40px;font-family:sans-serif">请通过 Tauri 桌面应用启动。</p>';
+    return;
+  }
+  wire();
+  try {
+    el("dest").value = await invoke("default_download_dir");
+  } catch (_) {}
+  try {
+    renderAccount(await invoke("account_status"));
+  } catch (_) {}
+  pollDownloads();
+  setInterval(pollDownloads, 900);
+  refreshAccount();
+}
+
+init();
+
+</script>
+</body>
+</html>

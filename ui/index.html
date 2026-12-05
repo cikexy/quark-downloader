@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>夸克分享下载器</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">夸</div>
+      <div>
+        <h1>夸克分享下载器</h1>
+        <p>免转存直链 · 多线程分段 · 断点续传</p>
+      </div>
+    </div>
+    <div class="account">
+      <span class="dot" id="acc-dot" data-state="unknown"></span>
+      <div class="acc-copy">
+        <strong id="acc-name">检查中…</strong>
+        <small id="acc-msg">正在读取本机登录信息</small>
+      </div>
+      <button id="btn-check" class="ghost small">检查</button>
+      <button id="btn-login" class="primary small">扫码登录</button>
+      <button id="btn-logout" class="ghost small hidden">退出</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <span class="eyebrow">QUARK SHARE</span>
+        <h2>粘贴分享链接，直接下载到本机</h2>
+        <p>不需要转存到自己的网盘，非会员也可用。支持带提取码、带子目录的链接。</p>
+      </div>
+      <div class="share-box">
+        <div class="share-row">
+          <input id="share-url" type="text" spellcheck="false"
+                 placeholder="https://pan.quark.cn/s/xxxxxxxx" />
+          <input id="passcode" class="short" type="text" maxlength="16"
+                 placeholder="提取码（可选）" />
+          <button id="btn-resolve" class="primary">解析文件</button>
+        </div>
+        <p id="resolve-msg" class="msg"></p>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel files hidden" id="files-panel">
+        <div class="panel-head">
+          <div>
+            <h3>选择文件</h3>
+            <p id="files-summary" class="sub"></p>
+          </div>
+          <label class="check-all"><input type="checkbox" id="select-all" checked /> 全选</label>
+        </div>
+        <div class="file-list" id="file-list"></div>
+      </section>
+
+      <aside class="panel side">
+        <div class="panel-head">
+          <div>
+            <h3>账号</h3>
+            <p class="sub">扫码登录，仅保存在本机</p>
+          </div>
+        </div>
+
+        <div id="login-panel" class="login-panel hidden">
+          <div class="qr-box" id="qr"></div>
+          <p id="login-msg" class="login-msg">用夸克 App 扫码并确认</p>
+          <button id="btn-login-refresh" class="ghost wide">刷新二维码</button>
+        </div>
+
+        <div class="dest-box">
+          <label class="field-label">下载目录</label>
+          <div class="dest-row">
+            <input id="dest" type="text" readonly />
+            <button id="btn-open" class="ghost">打开</button>
+            <button id="btn-pick" class="ghost">选择</button>
+          </div>
+          <div class="conn-row">
+            <label class="field-label">并发连接</label>
+            <select id="conns">
+              <option value="4">4</option>
+              <option value="8" selected>8</option>
+              <option value="12">12</option>
+              <option value="16">16</option>
+            </select>
+          </div>
+          <button id="btn-start" class="primary wide">开始下载</button>
+          <p class="tip">同名文件不会被覆盖；中断后再次开始会从断点续传。</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="panel jobs hidden" id="jobs-panel">
+      <div class="panel-head">
+        <div>
+          <h3>下载任务</h3>
+          <p class="sub" id="jobs-summary"></p>
+        </div>
+      </div>
+      <div class="job-list" id="job-list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
